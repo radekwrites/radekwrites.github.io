@@ -577,6 +577,10 @@ cfForm.addEventListener('focusin', function () {
         cfStatus.textContent = '';
         cfStatus.className = 'form-status';
 
+        trackGA4('contact_form_submit_attempt', {
+    form_id: 'contact-form'
+        });
+
         emailjs.sendForm('service_ve2kbrx', 'template_8y077nk', cfForm)
             .then(function () {
                 cfStatus.textContent = 'Vielen Dank! Ich habe Ihre Nachricht erhalten und melde mich so schnell wie möglich.';
