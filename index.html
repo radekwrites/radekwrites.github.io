@@ -501,6 +501,42 @@ src="https://cdn.jsdelivr.net/npm/lite-youtube-embed/src/lite-yt-embed.js">
     const cfStatus = document.getElementById('cf-status');
     const cfSubmit = document.getElementById('cf-submit');
 
+    // GA4 EVENT TRACKING
+const trackGA4 = (eventName, params = {}) => {
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, params);
+    }
+};
+
+// TRACK CONTACT CTA CLICKS
+document.querySelectorAll('a[href="#contact-info"]').forEach((link) => {
+    link.addEventListener('click', () => {
+        const ctaLocation = link.closest('nav')
+            ? 'navigation'
+            : link.classList.contains('contact-button')
+                ? 'hero'
+                : 'other';
+
+        trackGA4('contact_cta_click', {
+            cta_text: link.textContent.trim(),
+            cta_location: ctaLocation
+        });
+    });
+});
+
+// TRACK FIRST FORM INTERACTION
+let contactFormStarted = false;
+
+cfForm.addEventListener('focusin', function () {
+    if (!contactFormStarted) {
+        trackGA4('contact_form_start', {
+            form_id: 'contact-form'
+        });
+
+        contactFormStarted = true;
+    }
+});
+
     cfForm.addEventListener('submit', function (e) {
         e.preventDefault();
 
