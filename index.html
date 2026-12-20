@@ -495,13 +495,17 @@ src="https://cdn.jsdelivr.net/npm/lite-youtube-embed/src/lite-yt-embed.js">
 
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
-    emailjs.init("SpDTmZcmZmu-u5jXq");
+    
+emailjs.init("SpDTmZcmZmu-u5jXq");
 
-    const cfForm = document.getElementById('contact-form');
-    const cfStatus = document.getElementById('cf-status');
-    const cfSubmit = document.getElementById('cf-submit');
+const cfForm = document.getElementById('contact-form');
+const cfStatus = document.getElementById('cf-status');
+const cfSubmit = document.getElementById('cf-submit');
 
-    // GA4 EVENT TRACKING
+// ======================================
+// GA4 EVENT TRACKING
+// ======================================
+
 const trackGA4 = (eventName, params = {}) => {
     if (typeof window.gtag === 'function') {
         window.gtag('event', eventName, params);
@@ -509,6 +513,7 @@ const trackGA4 = (eventName, params = {}) => {
 };
 
 // TRACK CONTACT CTA CLICKS
+
 document.querySelectorAll('a[href="#contact-info"]').forEach((link) => {
     link.addEventListener('click', () => {
         const ctaLocation = link.closest('nav')
@@ -525,6 +530,7 @@ document.querySelectorAll('a[href="#contact-info"]').forEach((link) => {
 });
 
 // TRACK FIRST FORM INTERACTION
+
 let contactFormStarted = false;
 
 cfForm.addEventListener('focusin', function () {
@@ -537,66 +543,117 @@ cfForm.addEventListener('focusin', function () {
     }
 });
 
-    cfForm.addEventListener('submit', function (e) {
-        e.preventDefault();
+// ======================================
+// CONTACT FORM
+// ======================================
 
-        const nameInput = document.getElementById('name');
-        const emailInput = document.getElementById('email');
+cfForm.addEventListener('submit', function (e) {
+    e.preventDefault();
 
-        const name = nameInput.value.trim();
-        const email = emailInput.value.trim();
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
 
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
 
-        // NAME
-        if (!name) {
-            cfStatus.textContent = 'Bitte geben Sie Ihren Namen und Nachnamen ein.';
-            cfStatus.className = 'form-status form-status-error';
-            nameInput.focus();
-            return;
-        }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        // EMAIL EMPTY
-        if (!email) {
-            cfStatus.textContent = 'Bitte geben Sie Ihre E-Mail-Adresse ein.';
-            cfStatus.className = 'form-status form-status-error';
-            emailInput.focus();
-            return;
-        }
+    // NAME VALIDATION
 
-        // EMAIL FORMAT
-        if (!emailPattern.test(email)) {
-            cfStatus.textContent = 'Bitte geben Sie eine gültige E-Mail-Adresse ein.';
-            cfStatus.className = 'form-status form-status-error';
-            emailInput.focus();
-            return;
-        }
+    if (!name) {
+        cfStatus.textContent = 'Bitte geben Sie Ihren Namen und Nachnamen ein.';
+        cfStatus.className = 'form-status form-status-error';
+        nameInput.focus();
+        return;
+    }
 
-        cfSubmit.disabled = true;
-        cfSubmit.value = 'Wird gesendet...';
-        cfStatus.textContent = '';
-        cfStatus.className = 'form-status';
+    // EMAIL EMPTY
 
-        trackGA4('contact_form_submit_attempt', {
-    form_id: 'contact-form'
+    if (!email) {
+        cfStatus.textContent = 'Bitte geben Sie Ihre E-Mail-Adresse ein.';
+        cfStatus.className = 'form-status form-status-error';
+        emailInput.focus();
+        return;
+    }
+
+    // EMAIL FORMAT
+
+    if (!emailPattern.test(email)) {
+        cfStatus.textContent = 'Bitte geben Sie eine gültige E-Mail-Adresse ein.';
+        cfStatus.className = 'form-status form-status-error';
+        emailInput.focus();
+        return;
+    }
+
+    // SUBMISSION STARTED
+
+    cfSubmit.disabled = true;
+    cfSubmit.value = 'Wird gesendet...';
+
+    cfStatus.textContent = '';
+    cfStatus.className = 'form-status';
+
+    trackGA4('contact_form_submit_attempt', {
+        form_id: 'contact-form'
+    });
+
+    // EMAILJS SUBMISSION
+
+    emailjs.sendForm(
+        'service_ve2kbrx',
+        'template_8y077nk',
+        cfForm
+    )
+
+    .then(function () {
+
+        // SUCCESSFUL CONVERSION
+
+        trackGA4('generate_lead', {
+            form_id: 'contact-form',
+            method: 'emailjs'
         });
 
-        emailjs.sendForm('service_ve2kbrx', 'template_8y077nk', cfForm)
-            .then(function () {
-                cfStatus.textContent = 'Vielen Dank! Ich habe Ihre Nachricht erhalten und melde mich so schnell wie möglich.';
-                cfStatus.classList.add('form-status-success');
-                cfForm.reset();
-            })
-            .catch(function (error) {
-                cfStatus.textContent = 'Fehler beim Senden. Bitte versuchen Sie es später erneut oder per E-Mail.';
-                cfStatus.classList.add('form-status-error');
-                console.error('EmailJS error:', error);
-            })
-            .finally(function () {
-                cfSubmit.disabled = false;
-                cfSubmit.value = 'Nachricht senden';
-            });
+        cfStatus.textContent =
+            'Vielen Dank! Ich habe Ihre Nachricht erhalten und melde mich so schnell wie möglich.';
+
+        cfStatus.classList.add('form-status-success');
+
+        cfForm.reset();
+
+        // ALLOW TRACKING OF A NEW FORM SESSION
+
+        contactFormStarted = false;
+
+    })
+
+    .catch(function (error) {
+
+        // EMAILJS ERROR
+
+        trackGA4('contact_form_error', {
+            form_id: 'contact-form',
+            error_source: 'emailjs'
+        });
+
+        cfStatus.textContent =
+            'Fehler beim Senden. Bitte versuchen Sie es später erneut oder per E-Mail.';
+
+        cfStatus.classList.add('form-status-error');
+
+        console.error('EmailJS error:', error);
+
+    })
+
+    .finally(function () {
+
+        cfSubmit.disabled = false;
+        cfSubmit.value = 'Nachricht senden';
+
     });
+
+});
+    
 </script>
 </body>
 </html>
